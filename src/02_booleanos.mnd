@@ -1,0 +1,71 @@
+# ============================================================================
+# 02_booleanos.mnd - Booleanos de Church sem funcoes
+# ----------------------------------------------------------------------------
+# No calculo lambda:  TRUE = K = \a.\b. a     FALSE = KI = \a.\b. b
+#                     IF c a b = c a b   (o booleano E a escolha)
+#
+# Maned e quantizado em inteiros: um predicado nao pode devolver uma funcao.
+# Ele devolve uma MASCARA 0/1 e a escolha vira aritmetica sem desvio:
+#
+#     escolhe(c, a, b) = c*a + (1-c)*b       c = 1 e o K, c = 0 e o KI
+#
+# Com `escolhe` no papel de IF, os operadores logicos sao LITERALMENTE os
+# termos lambda classicos, so que em postfix:
+#
+#     NOT p   = p FALSE TRUE   ->  p 0 1 escolhe
+#     AND p q = p q p          ->  p q p escolhe
+#     OR  p q = p p q          ->  p dup q escolhe   (p p: a forma do Mockingbird)
+#     NOT p   = C p            ->  p a b swap escolhe   (Cardinal troca os ramos)
+#
+# Detalhe importante para a recursao (04): `escolhe` calcula OS DOIS ramos
+# sempre (avaliacao estrita, sem desvio). E por isso que um ponto fixo nao
+# pode parar sozinho aqui - e o @unroll(n) que poe o limite.
+#
+# RODAR:  maned-run src/02_booleanos.mnd
+# ============================================================================
+mnd::quantmax=100000;
+mnd::quantmin=-100000;
+mnd::quantres=0;
+
+# Todas as combinacoes de p e q de uma vez: a tabela-verdade e um vetor.
+in::p = [1, 1, 0, 0];
+in::q = [1, 0, 1, 0];
+in::x = [[10,20],[30,40]];
+in::y = [[99, 1],[ 7,77]];
+
+# IF = \c.\a.\b. c a b
+calc::lambda_flow escolhe(c, a, b) {
+    c a elemwise_mul ramo_k =              # ramo do TRUE, ligado por c
+    1 c sub b elemwise_mul ramo_ki =       # ramo do FALSE, ligado por 1-c
+    ramo_k ramo_ki elemwise_add r =
+} return r;
+
+calc::lambda_flow tabela_verdade(p, q) {
+    p 0 1 escolhe nao_p =                  # NOT p   = p FALSE TRUE
+    p q p escolhe p_e_q =                  # AND p q = p q p
+    p dup q escolhe p_ou_q =               # OR  p q = p p q
+} return p, q, nao_p, p_e_q, p_ou_q;
+
+# TRUE escolhe o primeiro, FALSE o segundo - os mesmos K e KI de 01_passaros.
+calc::lambda_flow if_de_church(x, y) {
+    1 x y escolhe true_escolhe_x =         # K x y  = x
+    0 x y escolhe false_escolhe_y =        # KI x y = y
+
+    x y > c =                              # predicado: 1 onde x > y
+    c x y escolhe maior =                  # IF (x>y) x y = max elemento a elemento
+    c x y swap escolhe menor =             # C troca os ramos: vira min
+} return true_escolhe_x, false_escolhe_y, c, maior, menor;
+
+# Leis: as versoes "de Church" batem com os operadores nativos do Maned.
+calc::lambda_flow leis(p, q, x, y) {
+    p 0 1 escolhe p not == lei_not =
+    p q p escolhe p q and == lei_and =
+    p dup q escolhe p q or == lei_or =
+    p q p escolhe q p q escolhe == lei_and_comuta =
+
+    1 x y escolhe x == lei_true_e_k =
+    0 x y escolhe y == lei_false_e_ki =
+
+    x y > x y swap escolhe  x y > not x y escolhe == lei_cardinal_e_not =
+} return lei_not, lei_and, lei_or, lei_and_comuta,
+         lei_true_e_k, lei_false_e_ki, lei_cardinal_e_not;

@@ -1,0 +1,109 @@
+# ============================================================================
+# 03_numerais.mnd - Numerais de Church: "o numero n e aplicar f, n vezes"
+# ----------------------------------------------------------------------------
+# No calculo lambda:   n = \f.\x. f (f (... (f x)))      (n vezes)
+#
+# O guia do Maned nao fala de numerais. A ponte e nossa, e e direta:
+# em Maned, "aplicar f n vezes" e exatamente `repeat(n)` (ou `@unroll(n)`).
+#
+#   Church                         Maned
+#   ZERO = KI = \f.\x. x           so `x` (repeat(0) e RECUSADO: limite 1..256)
+#   TRES f x = f (f (f x))         repeat(3): x f x = end
+#   SUCC n = \f.\x. f (n f x)      x tres mais_um      (B: escrever um depois do outro)
+#   ADD m n = \f.\x. m f (n f x)   x tres dois         (B de novo: compor e somar)
+#   MUL m n = \f. m (n f)          repeat(2): x tres x = end   (repetir o bloco)
+#   POW m n = n m                  repeat(3): x dobra x = end, dobra = x dup add (W)
+#   IS_ZERO n                      n 0 ==              (mascara de Church, ver 02)
+#   para int: n (+1) 0             o proprio valor; aqui f = mais_um ja conta
+#
+# LIMITE HONESTO: um numeral de Church e uma funcao de ordem superior (recebe
+# f). Em Maned o f fica FIXO no codigo e o n tem que ser LITERAL conhecido na
+# compilacao. Por isso ha um flow por numeral: o numeral vira uma macro, nao
+# um valor. Nao da para escrever PRED ou SUB como numerais, nem calcular um
+# numeral em tempo de execucao. Em compensacao, tudo termina sempre.
+#
+# RODAR:  maned-run src/03_numerais.mnd
+#         maned-run src/03_numerais.mnd --in x=10     (mesmo numeral, outro x)
+# ============================================================================
+mnd::quantmax=100000;
+mnd::quantmin=-100000;
+mnd::quantres=0;
+
+in::x = 0;
+in::u = 1;
+
+# f das contagens: "mais um". Aplicar n vezes a partir de 0 converte para int.
+calc::lambda_flow mais_um(x) {
+    x 1 add y =
+} return y;
+
+# f da potencia: dobra = Warbler aplicado a soma (x + x).
+calc::lambda_flow dobra(x) {
+    x dup add y =
+} return y;
+
+# UM, DOIS, TRES = \f.\x. f^n x, com f = mais_um
+calc::lambda_flow um(x) {
+    repeat(1):
+      x mais_um x =
+    end
+} return x;
+
+calc::lambda_flow dois(x) {
+    repeat(2):
+      x mais_um x =
+    end
+} return x;
+
+calc::lambda_flow tres(x) {
+    repeat(3):
+      x mais_um x =
+    end
+} return x;
+
+# MUL DOIS TRES = DOIS (TRES f): repetir 2 vezes o bloco "f, 3 vezes"
+calc::lambda_flow dois_vezes_tres(x) {
+    repeat(2):
+      x tres x =
+    end
+} return x;
+
+# POW DOIS TRES = TRES DOIS: aplicar 3 vezes o "dobrar" -> 2^3
+calc::lambda_flow dois_elevado_a_tres(u) {
+    repeat(3):
+      u dobra u =
+    end
+} return u;
+
+# A mesma TRES, escrita como recursao limitada: @unroll(3) e o numeral 3.
+@unroll(3)
+calc::lambda_flow conta(x) {
+    x mais_um y =
+    y conta saida =
+} return saida;
+
+calc::lambda_flow numerais(x, u) {
+    x zero =                               # ZERO f x = x
+    x um n1 =
+    x dois n2 =
+    x tres n3 =
+    x tres mais_um succ_tres =             # SUCC 3 = 4
+    x tres dois tres_mais_dois =           # ADD 3 2 = 5
+    x dois_vezes_tres dois_x_tres =        # MUL 2 3 = 6
+    u dois_elevado_a_tres pot =            # POW 2 3 = 8
+    x conta unroll_3 =                     # @unroll(3) = 3
+    x 0 == zero_e_zero =                   # IS_ZERO (com x = 0)
+} return zero, n1, n2, n3, succ_tres, tres_mais_dois, dois_x_tres,
+         pot, unroll_3, zero_e_zero;
+
+# Leis que valem para QUALQUER x (rode com --in x=10 para ver).
+calc::lambda_flow leis(x, u) {
+    x tres mais_um x 4 add == lei_succ =                   # SUCC 3 = 4
+    x tres dois x dois tres == lei_add_comuta =            # 3+2 = 2+3
+    x tres dois x 5 add == lei_add =                       # ADD 3 2 = 5
+    x dois_vezes_tres x 6 add == lei_mul =                 # MUL 2 3 = 6
+    x dois_vezes_tres x tres tres == lei_mul_e_compor =    # 2*3 = 3+3
+    x conta x tres == lei_unroll_e_numeral =               # @unroll(3) = TRES
+    u dois_elevado_a_tres u 8 mul == lei_pow =             # 2^3 = 8
+} return lei_succ, lei_add_comuta, lei_add, lei_mul, lei_mul_e_compor,
+         lei_unroll_e_numeral, lei_pow;

@@ -1,0 +1,134 @@
+# ============================================================================
+# 04_recursao.mnd - Recursao sem Y: @unroll(n) como ponto fixo com combustivel
+# ----------------------------------------------------------------------------
+# No calculo lambda a recursao vem de um ponto fixo: Y f = f (Y f), com
+#     Y = \f.(\x. f (x x)) (\x. f (x x))
+# Y depende do Mockingbird (x x), e sob avaliacao ESTRITA ele nunca para.
+# O guia do Maned diz: `ycombinator` e reservado e recusado; precisaria de
+# call-by-name ou de um "fuel-bounded fixpoint". O substituto e @unroll(n):
+#
+#   - exatamente n copias do corpo sao expandidas na compilacao;
+#   - a n-esima auto-chamada devolve os PROPRIOS ARGUMENTOS (returns[i] =
+#     args[i]); por isso o estado da recursao vai nos argumentos/retornos;
+#   - nao existe desvio em tempo de execucao: o "caso base" e uma mascara
+#     de Church (02_booleanos) que congela o estado quando acabou o trabalho.
+#
+# @unroll(n) + mascara = ponto fixo com combustivel n. Se o combustivel for
+# suficiente, o resultado e exato. Se faltar, a resposta sai ERRADA, sem erro
+# e sem aviso - o preco de uma linguagem total (tudo termina sempre).
+#
+# RODAR:  maned-run src/04_recursao.mnd
+#         maned-run src/04_recursao.mnd --flow fatorial --in n=7
+# ============================================================================
+mnd::quantmax=100000;
+mnd::quantmin=-100000;
+mnd::quantres=0;
+
+in::W = [[1,1],[0,1]];
+in::h = [[0],[1]];
+in::n = 6;
+in::k = 20;
+
+# IF de Church (igual ao de 02_booleanos; cada arquivo e independente)
+calc::lambda_flow escolhe(c, a, b) {
+    c a elemwise_mul ramo_k =
+    1 c sub b elemwise_mul ramo_ki =
+    ramo_k ramo_ki elemwise_add r =
+} return r;
+
+# --- 1. O exemplo do guia: o n do @unroll aparece na resposta ---------------
+@unroll(5)
+calc::lambda_flow potencia(h, W) {
+    W h matmul h2 =
+    h2 W potencia saida =
+} return saida;
+
+calc::lambda_flow guia(h, W) {
+    h W potencia p =                     # W^5 . h = [5, 1]
+} return p;
+
+# --- 2. Fatorial com acumulador: estado (n, acc) ----------------------------
+# passo: se n > 0 entao (n-1, acc*n) senao (n, acc)   <- caso base por mascara
+@unroll(12)
+calc::lambda_flow fat_passo(n, acc) {
+    n 0 > c =
+    c n 1 escolhe fator =                # fator = n se c, senao 1 (acc congela)
+    acc fator mul acc2 =
+    n c sub n2 =                         # n so desce enquanto c = 1
+    n2 acc2 fat_passo n3, acc3 =
+} return n3, acc3;
+
+# combustivel 12: exato para n <= 12. `resto` e o n que sobrou: se for > 0,
+# faltou combustivel e `fat` esta errado. O estilo com acumulador deixa o
+# erro DETECTAVEL; o estilo direto (abaixo) nao.
+# Cuidado: 13! nao cabe em int32. Sem --trap-overflow o valor da a volta
+# (mod 2^32) em silencio; o preambulo quantmax limita entradas, nao contas.
+calc::lambda_flow fatorial(n) {
+    n 1 fat_passo resto, fat =
+} return fat, resto;
+
+# --- 3. Fatorial "direto" (n * fat(n-1)), o estilo do Python do grupo -------
+# Precisa de n+1 copias, nao n: o caso base (n = 0 -> 1) ocupa uma copia.
+# Com n = 12 e @unroll(12) a copia mais interna devolve o argumento 0 no
+# lugar de 0! = 1, e o resultado inteiro vira 0. Exato para n <= 11.
+@unroll(12)
+calc::lambda_flow fat_direto_passo(n) {
+    n 0 > c =
+    n c sub fat_direto_passo r0 =
+    c n r0 mul 1 escolhe r =             # IF (n>0) (n * fat(n-1)) 1
+} return r;
+
+calc::lambda_flow fatorial_direto(n) {
+    n fat_direto_passo fat =
+} return fat;
+
+# --- 4. Fibonacci: estado (a, b, k) -> (b, a+b, k-1) enquanto k > 0 ---------
+@unroll(30)
+calc::lambda_flow fib_passo(a, b, k) {
+    k 0 > c =
+    c b a escolhe a2 =
+    c a b add b escolhe b2 =
+    k c sub k2 =
+    a2 b2 k2 fib_passo a3, b3, k3 =
+} return a3, b3, k3;
+
+# combustivel 30: exato para k <= 30 (k = 31 devolve fib(30) sem aviso;
+# `sobra` > 0 denuncia isso).
+calc::lambda_flow fibonacci(k) {
+    0 1 k fib_passo fib, prox, sobra =
+} return fib, prox, sobra;
+
+# --- 5. Combustivel insuficiente: errado em silencio ------------------------
+# O mesmo passo com @unroll(3). Para n = 6 faltam 3 copias.
+@unroll(3)
+calc::lambda_flow fat_passo_curto(n, acc) {
+    n 0 > c =
+    c n 1 escolhe fator =
+    acc fator mul acc2 =
+    n c sub n2 =
+    n2 acc2 fat_passo_curto n3, acc3 =
+} return n3, acc3;
+
+@unroll(3)
+calc::lambda_flow fat_direto_curto(n) {
+    n 0 > c =
+    n c sub fat_direto_curto r0 =
+    c n r0 mul 1 escolhe r =
+} return r;
+
+# Os dois estilos erram, e erram DIFERENTE, porque a copia mais interna
+# devolve os argumentos:
+#   acumulador: devolve (n=3, acc=6*5*4)  -> 120, e falta = 3 avisa
+#   direto:     devolve o argumento n=3 no lugar de fat(3)=6 -> 6*5*4*3 = 360
+# 360 e exatamente o `unroll(3, fact_step)(6)` do Python do grupo.
+calc::lambda_flow sem_combustivel(n) {
+    n 1 fat_passo_curto falta, acumulador_curto =
+    n fat_direto_curto direto_curto =
+} return falta, acumulador_curto, direto_curto;
+
+# --- 6. As recusas (ver recusas/): o que o Maned NAO deixa escrever ---------
+#   x ycombinator r =          -> reservado, recusado (diverge sob avaliacao estrita)
+#   x kestrel r =              -> "not executable yet ... use the postfix spelling"
+#   x => x                     -> lambda anonima retirada da linguagem (E017)
+#   f chama g, g chama f       -> recursao mutua: sempre erro
+#   f chama f sem @unroll      -> auto-chamada so com limite

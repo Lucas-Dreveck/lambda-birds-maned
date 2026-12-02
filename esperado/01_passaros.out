@@ -1,0 +1,26 @@
+flow 'passaros' outputs:
+mesmo : [2x2] = [10, 20, 30, 40]
+k_fica_x : [2x2] = [10, 20, 30, 40]
+ki_fica_y : [2x2] = [99, 1, 7, 77]
+w_dobra : [2x2] = [20, 40, 60, 80]
+w_quadrado : [2x2] = [700, 1000, 1500, 2200]
+c_antes : [2x2] = [-89, 19, 23, -37]
+c_depois : [2x2] = [89, -19, -23, 37]
+b_relu_da_transposta : [2x2] = [10, 30, 20, 40]
+t_aplica : [2x2] = [10, 30, 20, 40]
+s_z_mais_relu_z : [2x2] = [-89, 38, 46, -37]
+i_por_skk : [2x2] = [10, 20, 30, 40]
+flow 'leis' outputs:
+lei_k : [2x2] = [1, 1, 1, 1]
+lei_ki : [2x2] = [1, 1, 1, 1]
+lei_w : [2x2] = [1, 1, 1, 1]
+lei_c : [2x2] = [1, 1, 1, 1]
+lei_c_inverte : [2x2] = [1, 1, 1, 1]
+lei_s : [2x2] = [1, 1, 1, 1]
+lei_skk : [2x2] = [1, 1, 1, 1]
+flow 'pilha' outputs:
+sem_op : scalar = 80
+com_swap : scalar = -80
+com_over : scalar = -80
+com_rot : scalar = -97
+com_menos_rot : scalar = 80

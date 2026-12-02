@@ -1,0 +1,85 @@
+# ============================================================================
+# 01_passaros.mnd - Os passaros de Smullyan escritos em postfix
+# ----------------------------------------------------------------------------
+# Tese do guia "Lambda calculus and the birds": numa linguagem postfix voce
+# NAO CHAMA os combinadores. As operacoes de pilha SAO os combinadores.
+#
+#   Passaro        Termo lambda            Maned postfix     Fonte
+#   I  Identity    \x. x                   x                 guia
+#   K  Kestrel     \x.\y. x                x y drop          guia
+#   KI Kite        \x.\y. y                x y swap drop     guia
+#   W  Warbler     \f.\x. f x x            x dup f           guia
+#   C  Cardinal    \f.\x.\y. f y x         x y swap f        guia
+#   B  Bluebird    \f.\g.\x. f (g x)       x g f             guia
+#   T  Thrush      \x.\f. f x              x f               guia
+#   S  Starling    \f.\g.\x. f x (g x)     x dup g f         NOSSA derivacao (*)
+#
+# (*) O guia nao da grafia postfix para S (o nome `starling` e reservado e
+#     recusado). `x dup g f`: o dup entrega x duas vezes, g consome a copia
+#     de cima, e f recebe x e (g x). A lei e verificada em `leis` abaixo.
+#
+# O que NAO da para escrever, e por que:
+#   M  Mockingbird \x. x x  - auto-aplicacao. Em Maned um valor e sempre um
+#      tensor de inteiros, nunca uma funcao; um flow nao recebe outro flow.
+#      Sem M nao ha Y (Y = \f.(\x.f(x x))(\x.f(x x))). Ver 04_recursao.mnd.
+#   Em W, C, B, T e S o "f" e o "g" sao ops ou flows FIXOS no codigo: a
+#   linguagem e de primeira ordem. O combinador vira o formato da expressao.
+#
+# Como provar uma lei sem comparar funcoes? "Assert by computing" (o guia de
+# algebra linear usa esse padrao): `==` devolve uma mascara 0/1; se a saida
+# `lei_*` e toda 1, a lei vale para essa entrada. O testes.sh confere isso.
+#
+# RODAR:  maned-run src/01_passaros.mnd
+# ============================================================================
+mnd::quantmax=100000;
+mnd::quantmin=-100000;
+mnd::quantres=0;
+
+in::x = [[10,20],[30,40]];
+in::y = [[99, 1],[ 7,77]];
+in::a = 100;
+in::b = 20;
+in::c = 3;
+
+# --- Os passaros em acao (mesmas entradas do guia) ---------------------------
+calc::lambda_flow passaros(x, y) {
+    x mesmo =                                   # I  : o operando sozinho
+    x y drop k_fica_x =                         # K  : empilha os dois, descarta o 2o
+    x y swap drop ki_fica_y =                   # KI : troca e descarta
+
+    x dup elemwise_add w_dobra =                # W  : f = soma, x entra 2 vezes
+    x dup matmul w_quadrado =                   # W  : f = matmul, x.x
+
+    x y elemwise_sub c_antes =                  # f x y  = x - y
+    x y swap elemwise_sub c_depois =            # C  : f y x = y - x
+
+    x transpose relu b_relu_da_transposta =     # B  : g = transpose, f = relu
+    x transpose t_aplica =                      # T  : x f, o postfix em si
+
+    c_antes dup relu elemwise_add s_z_mais_relu_z =   # S : f = soma, g = relu
+    x dup relu drop i_por_skk =                 # I = S K g : g e calculado e descartado
+} return mesmo, k_fica_x, ki_fica_y, w_dobra, w_quadrado,
+         c_antes, c_depois, b_relu_da_transposta, t_aplica,
+         s_z_mais_relu_z, i_por_skk;
+
+# --- As leis de reducao, provadas por computacao (toda saida deve ser 1) -----
+calc::lambda_flow leis(x, y) {
+    x y drop x == lei_k =                                   # K x y = x
+    x y swap drop y == lei_ki =                             # KI x y = y
+    x dup elemwise_add x 2 mul == lei_w =                   # W (+) x = x + x
+    x y swap elemwise_sub y x elemwise_sub == lei_c =       # C f x y = f y x
+    x y elemwise_sub x y swap elemwise_sub -1 mul == lei_c_inverte =
+    x dup relu elemwise_add x x relu elemwise_add == lei_s =   # S f g x = f x (g x)
+    x dup relu drop x == lei_skk =                          # S K K = I
+} return lei_k, lei_ki, lei_w, lei_c, lei_c_inverte, lei_s, lei_skk;
+
+# --- As operacoes de pilha, exatamente como na tabela do guia ----------------
+# a=100, b=20, c=3. Cada linha termina com `swap drop` para nao deixar sobra
+# na pilha (sobra gera aviso do maned-lint).
+calc::lambda_flow pilha(a, b, c) {
+    a b elemwise_sub sem_op =                          #  80  a - b
+    a b swap elemwise_sub com_swap =                   # -80  b - a
+    a b over elemwise_sub swap drop com_over =         # -80  b - a
+    a b c rot elemwise_sub swap drop com_rot =         # -97  c - a
+    a b c -rot elemwise_sub swap drop com_menos_rot =  #  80  a - b
+} return sem_op, com_swap, com_over, com_rot, com_menos_rot;
