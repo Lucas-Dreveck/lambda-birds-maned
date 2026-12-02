@@ -1,0 +1,6 @@
+# Scripts e programas rodam no WSL/Linux: sempre LF, mesmo em clone no Windows.
+* text=auto
+*.sh  text eol=lf
+*.mnd text eol=lf
+*.out text eol=lf
+*.py  text eol=lf
