@@ -25,9 +25,9 @@
 #   Em W, C, B, T e S o "f" e o "g" sao ops ou flows FIXOS no codigo: a
 #   linguagem e de primeira ordem. O combinador vira o formato da expressao.
 #
-# Como provar uma lei sem comparar funcoes? "Assert by computing" (o guia de
+# Como verificar uma lei sem comparar funcoes? "Assert by computing" (o guia de
 # algebra linear usa esse padrao): `==` devolve uma mascara 0/1; se a saida
-# `lei_*` e toda 1, a lei vale para essa entrada. O testes.sh confere isso.
+# `lei_*` e toda 1, a lei vale para essa entrada (verificacao, nao prova). O testes.sh confere isso.
 #
 # RODAR:  maned-run src/01_passaros.mnd
 # ============================================================================
@@ -62,7 +62,7 @@ calc::lambda_flow passaros(x, y) {
          c_antes, c_depois, b_relu_da_transposta, t_aplica,
          s_z_mais_relu_z, i_por_skk;
 
-# --- As leis de reducao, provadas por computacao (toda saida deve ser 1) -----
+# --- As leis de reducao, verificadas por computacao (toda saida deve ser 1) -----
 calc::lambda_flow leis(x, y) {
     x y drop x == lei_k =                                   # K x y = x
     x y swap drop y == lei_ki =                             # KI x y = y

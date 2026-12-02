@@ -19,7 +19,7 @@ wsl bash scripts/instalar.sh
 wsl bash testes.sh            # 59 verificações (leis, saídas, casos, recusas)
 wsl bash demo.sh              # demo completa, em sequência
 wsl bash demo.sh --pausa      # espera Enter entre as seções (apresentação)
-wsl bash demo.sh --secao 5    # só uma seção (1 a 6)
+wsl bash demo.sh --secao 6    # só uma seção (1 a 6)
 ```
 
 No Linux ou no macOS, rode o mesmo comando sem o `wsl`. Se `maned-run` já estiver
@@ -75,8 +75,8 @@ a própria notação.
 
 ## O que cada módulo mostra
 
-**Pássaros.** É a tabela do guia rodando, com as leis provadas *por computação*:
-`==` devolve uma máscara 0/1, e uma saída `lei_*` toda em 1 é a prova
+**Pássaros.** É a tabela do guia rodando, com as leis verificadas *por computação*:
+`==` devolve uma máscara 0/1, e uma saída `lei_*` toda em 1 mostra que a lei vale para aquelas entradas
 (o padrão "assert by computing" do próprio guia de álgebra linear). Inclui
 `I = S K g`: `x dup relu drop` devolve `x`.
 
@@ -99,8 +99,9 @@ Falhas silenciosas, todas testadas:
 - `@unroll(3)` para 6! dá 120 no estilo acumulador e 360 no estilo direto.
 - O estilo direto precisa de **n+1** cópias. Com n=12 e `@unroll(12)` ele dá 0.
 - `fib(31)` com `@unroll(30)` devolve `fib(30)`.
-- 13! estoura int32 sem aviso. Só `--trap-overflow` pega, porque o `quantmax`
-  do preâmbulo limita entradas, não contas.
+- 13! dá a volta em int32 sem aviso (mod 2^32 é contrato documentado da
+  linguagem). Só `--trap-overflow` pega, porque o `quantmax` do preâmbulo
+  limita entradas, não contas.
 
 **Recusas.** Sete programas que o Maned *tem* que rejeitar: chamar `kestrel`
 pelo nome, `ycombinator`, lambda anônima (`x => x`, retirada, E017), recursão

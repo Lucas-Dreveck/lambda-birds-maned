@@ -53,8 +53,8 @@ secao_1() {
 }
 
 secao_2() {
-  titulo "2. Provando as leis sem comparar funções: 'assert by computing'"
-  nota "== devolve máscara 0/1. Lei verdadeira = tudo 1."
+  titulo "2. Verificando as leis sem comparar funções: 'assert by computing'"
+  nota "== devolve máscara 0/1. Tudo 1 = a lei vale para estas entradas."
   codigo src/01_passaros.mnd leis
   roda   src/01_passaros.mnd leis
   nota "E as operações de pilha, com a = 100, b = 20, c = 3 (tabela do guia):"
@@ -82,8 +82,8 @@ secao_4() {
   roda   src/03_numerais.mnd leis --in x=10
 }
 
-secao_5() {
-  titulo "5. Recursão sem Y: @unroll(n) + máscara = ponto fixo com combustível"
+secao_6() {
+  titulo "6. Recursão sem Y: @unroll(n) + máscara = ponto fixo com combustível"
   nota "O exemplo do guia: o n do @unroll aparece na resposta."
   roda   src/04_recursao.mnd guia
   codigo src/04_recursao.mnd fat_passo
@@ -92,14 +92,14 @@ secao_5() {
   nota "Combustível insuficiente: @unroll(3) para 6! - errado, sem erro:"
   roda   src/04_recursao.mnd sem_combustivel --in n=6
   nota "acumulador 120 (e 'falta = 3' denuncia); direto 360 (= Python do grupo)"
-  nota "13! não cabe em int32: o valor dá a volta (mod 2^32) em silêncio."
+  nota "13! não cabe em int32: dá a volta (mod 2^32), contrato documentado da linguagem."
   nota "O quantmax do preâmbulo limita ENTRADAS, não as contas. Só --trap-overflow pega:"
   roda   src/04_recursao.mnd fatorial --in n=13
   roda   src/04_recursao.mnd fatorial --in n=13 --trap-overflow
 }
 
-secao_6() {
-  titulo "6. O que o Maned recusa, e por quê"
+secao_5() {
+  titulo "5. O que o Maned recusa, e por quê"
   for f in recusas/*.mnd; do
     printf '\n%s   %s%s\n' "$B" "$(basename "$f" .mnd)" "$R"
     grep '^#' "$f" | sed 1d | sed "s/^/$D   /;s/$/$R/"
