@@ -140,6 +140,9 @@ Sem workers por perto, tudo roda no `bark-vm` local:
 wsl bash rede/rede.sh tudo
 ```
 
+Para testar nos workers do professor, siga o roteiro curto
+[rede/TESTAR.md](rede/TESTAR.md).
+
 ## Verificado
 
 Tudo aqui foi rodado no Maned 0.4.3 (WSL, Ubuntu 22.04): os exemplos do guia

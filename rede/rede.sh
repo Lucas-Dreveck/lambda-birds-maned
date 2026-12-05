@@ -31,9 +31,12 @@ erro()  { printf '%s  XX%s  %s\n' "$RD" "$R" "$*"; }
 titulo(){ printf '\n%s== %s%s\n' "$B" "$*" "$R"; }
 
 # --- configuracao ------------------------------------------------------------
+# Uma senha ja exportada no terminal vale mais que a linha vazia do rede.env.
+_p1="${W1_PASS:-}"; _p2="${W2_PASS:-}"
 if [ -f rede/rede.env ]; then set -a; . rede/rede.env; set +a; fi
+W1_PASS="${W1_PASS:-$_p1}"; W2_PASS="${W2_PASS:-$_p2}"
 export W1_HOST="${W1_HOST:-local}" W2_HOST="${W2_HOST:-local}"
-export W1_USER="${W1_USER:-}" W1_PASS="${W1_PASS:-}" W2_USER="${W2_USER:-}" W2_PASS="${W2_PASS:-}"
+export W1_USER="${W1_USER:-}" W1_PASS W2_USER="${W2_USER:-}" W2_PASS
 
 pede_senha() {   # pede_senha 1|2
   local h="W$1_HOST" u="W$1_USER" p="W$1_PASS"

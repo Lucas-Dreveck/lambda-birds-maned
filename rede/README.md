@@ -41,6 +41,9 @@ maned-run programa.mnd                       máquina x86 sem sistema
 
 ## Passo a passo para conectar
 
+> No dia do teste, use o roteiro curto: [TESTAR.md](TESTAR.md). Esta seção
+> explica o porquê de cada passo.
+
 ### 0. Antes de tudo, sem rede
 
 Tudo aqui funciona sem configurar nada, usando o `bark-vm` nos dois papéis:
