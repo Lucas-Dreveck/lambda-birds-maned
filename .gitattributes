@@ -4,3 +4,5 @@
 *.mnd text eol=lf
 *.out text eol=lf
 *.py  text eol=lf
+*.exemplo text eol=lf
+*.csv text eol=lf

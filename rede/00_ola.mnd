@@ -1,0 +1,37 @@
+# ============================================================================
+# 00_ola.mnd - Primeiro contato com os dois workers
+# ----------------------------------------------------------------------------
+# Manda um passaro para cada worker e confere, com --verify, que a resposta
+# que voltou pela rede e IDENTICA a do interpretador local.
+#
+#   w1 recebe o Kestrel e o Kite  (K x y = x, KI x y = y)
+#   w2 recebe o IF de Church      (c ? x : y, ou seja, o maior elemento)
+#
+# Os enderecos vem do ambiente (W1_HOST, W2_HOST...). Quem preenche e o
+# rede.sh: sem configuracao, os dois apontam para "local", o worker simulado
+# (bark-vm) que vem junto com o Maned.
+#
+# RODAR:  bash rede/rede.sh ola
+# ============================================================================
+mnd::quantmax=32767;     # para cruzar o fio, a faixa tem que caber em i16
+mnd::quantmin=-32768;
+mnd::quantres=0;
+
+in::x = [[10,20],[30,40]];
+in::y = [[99, 1],[ 7,77]];
+
+device::w1 { host = env("W1_HOST"); port = 4780; user = env("W1_USER"); pass = env("W1_PASS"); }
+device::w2 { host = env("W2_HOST"); port = 4780; user = env("W2_USER"); pass = env("W2_PASS"); }
+
+calc::lambda_flow no_w1(x, y) @device(w1) {
+    x y drop k_fica_x =                  # K
+    x y swap drop ki_fica_y =            # KI
+} return k_fica_x, ki_fica_y;
+
+# IF de Church sem nenhuma constante: `c not` e o (1 - c) da mascara.
+calc::lambda_flow no_w2(x, y) @device(w2) {
+    x y > c =
+    c x elemwise_mul ramo_k =
+    c not y elemwise_mul ramo_ki =
+    ramo_k ramo_ki elemwise_add maior =
+} return maior;

@@ -42,7 +42,8 @@ lambda-birds-maned/
 ├── testes.sh               # a suíte de testes
 ├── demo.sh                 # a demo ao vivo
 ├── scripts/                # instalar.sh e comum.sh
-└── python/                 # contraponto: a versão original do grupo em Python
+├── python/                 # contraponto: a versão original do grupo em Python
+└── rede/                   # extra: o mesmo tema nos workers Bark (ver abaixo)
 ```
 
 ## Os pássaros
@@ -124,6 +125,20 @@ Não há desvio em tempo de execução, então o caso base precisa ser aritméti
   silêncio**.
 
 O estilo com acumulador pelo menos deixa o erro detectável.
+
+## Extra: na rede (workers Bark)
+
+A pasta [rede/](rede/README.md) leva a ideia do ponto fixo com combustível para
+os workers Bark, as máquinas que só executam Maned. Uma recursão de Collatz
+(um laço que ninguém sabe provar que termina) é cortada em jobs de tamanho
+fixo e dividida entre dois workers, com `--verify` bit a bit. No caminho,
+medimos as paredes: 215 passos por flow (4096 registradores), ~8,5 MB por
+job, a faixa de 16 bits do fio e o número literal que só quebra no worker.
+Sem workers por perto, tudo roda no `bark-vm` local:
+
+```bash
+wsl bash rede/rede.sh tudo
+```
 
 ## Verificado
 

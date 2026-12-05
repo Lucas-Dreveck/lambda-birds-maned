@@ -1,0 +1,38 @@
+# ============================================================================
+# 03_armadilha.mnd - O numero literal que nao cruza o fio
+# ----------------------------------------------------------------------------
+# Este programa TEM que falhar no worker, e falha de um jeito que engana.
+#
+# `x 2 mul` (multiplicar por um numero escrito no codigo) funciona no
+# interpretador local, passa no maned-lint e passa no pre-flight. So o worker
+# recusa, com uma mensagem que fala de "--in dimensions", quando o problema
+# nao tem nada a ver com --in: e o literal 2, que o worker nao sabe espalhar
+# sobre a matriz.
+#
+# Mensagem esperada:
+#   error: flow 'com_literal': input tensor shapes are inconsistent with the
+#   flow (SHAPE_MISMATCH): check the --in dimensions against the flow
+#   parameters [worker: tensor dims inconsistent with IR]
+#
+# As saidas, testadas no bark-vm (o mesmo nucleo do worker de verdade):
+#   x 2 mul, x 1 elemwise_add, x 15 >, x -1 mul    -> falham
+#   x 2 scalar_mul                                  -> funciona
+#   constante fabricada do dado (x x sub = 0, not 0 = 1, 1+1 = 2) -> funciona
+#
+# Por isso os outros programas desta pasta nao tem nenhum literal dentro de
+# flow roteado: as constantes saem do proprio dado, como no calculo lambda,
+# onde nada vem de fora do termo.
+#
+# RODAR:  bash rede/rede.sh armadilha
+# ============================================================================
+mnd::quantmax=32767;
+mnd::quantmin=-32768;
+mnd::quantres=0;
+
+in::x = [[10,20],[30,40]];
+
+device::w1 { host = env("W1_HOST"); port = 4780; user = env("W1_USER"); pass = env("W1_PASS"); }
+
+calc::lambda_flow com_literal(x) @device(w1) {
+    x 2 mul dobro =
+} return dobro;

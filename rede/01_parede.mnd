@@ -1,0 +1,93 @@
+# ============================================================================
+# 01_parede.mnd - As duas paredes de um job
+# ----------------------------------------------------------------------------
+# Este programa TEM que ser recusado. Sao dois jobs, cada um batendo numa
+# parede diferente do worker. As duas recusas acontecem no coordenador, ANTES
+# de mandar qualquer coisa pela rede ("pre-flight").
+#
+# Por que existe parede: o @unroll expande a recursao em copias na
+# compilacao, e o worker executa um grafo sem desvios. Cada copia ocupa
+# registradores e memoria. O passo de Collatz custa ~19 valores por copia.
+#
+# 1. PROFUNDIDADE (registradores). Um flow compilado tem 4096 (ABI v2;
+#    e o `rf_slots` no /api/status do worker). Essa parede vale ate no
+#    interpretador local, sem @device: e do formato do programa. Um worker
+#    antigo (ABI v1) baixa o teto para 256.
+#       @unroll(215) -> cabe        @unroll(216) -> 4106 valores, recusado
+#
+# 2. LARGURA x PROFUNDIDADE (memoria). Cada valor e um vetor inteiro. Com
+#    1..16384 (o arquivo dados/um_a_16384.csv) e @unroll(200), sao ~3800
+#    valores de 16384 inteiros: ~249 MB, contra ~8,5 MB de arena do
+#    worker simulado. Para os 16384 numeros caberiam 6 passos por job
+#    (7 ja e recusado). A estimativa nao conta reaproveitamento de memoria,
+#    entao e conservadora; mesmo assim e ela que decide. Essa parede e so
+#    do worker: sem @device, o mesmo flow roda no interpretador local.
+#
+# Fora essas duas, o teto da linguagem: @unroll aceita no maximo 256.
+#
+# Mensagem esperada (as duas recusas, na mesma execucao):
+#   flow 'profundidade' compiles to 4106 values, but the target register
+#   file has 4096 slots (ABI v2 RF_SLOTS); split the flow or reduce
+#   intermediates; flow 'largura': pre-flight failed (ARENA): estimated
+#   working set is 249167872 bytes but worker ...'s arena is ~8519744 bytes
+#
+# "split the flow" e exatamente o que 02_collatz.mnd faz.
+#
+# RODAR:  bash rede/rede.sh parede
+# ============================================================================
+mnd::quantmax=32767;
+mnd::quantmin=-32768;
+mnd::quantres=0;
+
+in::n = [27, 97, 871, 6171];
+in::todos = csv("rede/dados/um_a_16384.csv");
+
+device::w1 { host = env("W1_HOST"); port = 4780; user = env("W1_USER"); pass = env("W1_PASS"); }
+device::w2 { host = env("W2_HOST"); port = 4780; user = env("W2_USER"); pass = env("W2_PASS"); }
+
+calc::lambda_flow escolhe(c, a, b) {
+    c a elemwise_mul ramo_k =
+    c not b elemwise_mul ramo_ki =
+    ramo_k ramo_ki elemwise_add r =
+} return r;
+
+# Passo de Collatz identico ao de 02_collatz.mnd, so muda o combustivel.
+@unroll(216)
+calc::lambda_flow passo_216(n, passos) {
+    n n elemwise_sub not um =
+    um um elemwise_add dois =
+    n um > ativo =
+    n dois elemwise_div metade =
+    metade dois elemwise_mul n == par =
+    n dois elemwise_mul n elemwise_add um elemwise_add tres_n_mais_1 =
+    par metade tres_n_mais_1 escolhe prox =
+    ativo prox n escolhe n2 =
+    passos ativo elemwise_add passos2 =
+    n2 passos2 passo_216 n3, passos3 =
+} return n3, passos3;
+
+@unroll(200)
+calc::lambda_flow passo_200(n, passos) {
+    n n elemwise_sub not um =
+    um um elemwise_add dois =
+    n um > ativo =
+    n dois elemwise_div metade =
+    metade dois elemwise_mul n == par =
+    n dois elemwise_mul n elemwise_add um elemwise_add tres_n_mais_1 =
+    par metade tres_n_mais_1 escolhe prox =
+    ativo prox n escolhe n2 =
+    passos ativo elemwise_add passos2 =
+    n2 passos2 passo_200 n3, passos3 =
+} return n3, passos3;
+
+# Parede 1: 4 numeros, 216 passos -> estoura os registradores.
+calc::lambda_flow profundidade(n) @device(w1) {
+    n n elemwise_sub zero =
+    n zero passo_216 n_fim, passos =
+} return n_fim, passos;
+
+# Parede 2: 16384 numeros, 200 passos -> estoura a memoria.
+calc::lambda_flow largura(todos) @device(w2) {
+    todos todos elemwise_sub zero =
+    todos zero passo_200 t_fim, t_passos =
+} return t_fim, t_passos;
