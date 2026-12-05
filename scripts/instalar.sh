@@ -22,7 +22,10 @@ else
   curl -fsSL https://fabianodicheti.github.io/maned/install.sh -o "$TMP"
 fi
 
-# PATH minimo: impede o instalador de achar o `code` do Windows via WSL e
-# instalar a extensao do VS Code sem ninguem pedir.
-env PATH=/usr/bin:/bin sh "$TMP" --prefix "$DESTINO"
+# Tira do PATH as pastas do Windows (/mnt/...): assim o instalador nao acha o
+# `code` do Windows e nao instala a extensao do VS Code sem ninguem pedir.
+# (Um PATH fixo como /usr/bin:/bin quebraria no NixOS, onde curl e tar
+# ficam em /run/current-system/sw/bin.)
+LINUX_PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '^/mnt/' | paste -sd: -)"
+env PATH="$LINUX_PATH" sh "$TMP" --prefix "$DESTINO"
 "$DESTINO/bin/maned-run" --version
